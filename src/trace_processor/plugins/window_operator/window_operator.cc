@@ -199,7 +199,7 @@ int WindowOperatorModule::Column(sqlite3_vtab_cursor* cursor,
       break;
     }
     case Column::kWindowDur: {
-      sqlite::result::Long(ctx, static_cast<int>(t->window_dur));
+      sqlite::result::Long(ctx, t->window_dur);
       break;
     }
     case Column::kTs: {

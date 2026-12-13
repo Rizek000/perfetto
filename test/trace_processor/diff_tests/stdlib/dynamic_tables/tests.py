@@ -20,6 +20,19 @@ from python.generators.diff_tests.testing import TestSuite
 
 
 class DynamicTables(TestSuite):
+
+  def test_window_duration(self):
+    return DiffTestBlueprint(
+        trace=TextProto(''),
+        query="""
+        CREATE VIRTUAL TABLE w USING __intrinsic_window(0, 5000000000, 5000000000);
+        SELECT window_dur FROM w;
+        """,
+        out=Csv("""
+        "window_dur"
+        5000000000
+        """))
+
   # Tests for custom dynamic tables. Ancestor slice table.
   def test_ancestor_slice(self):
     return DiffTestBlueprint(
