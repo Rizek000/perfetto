@@ -153,6 +153,8 @@ int WindowOperatorModule::Filter(sqlite3_vtab_cursor* cursor,
   c->window_end = t->window_start + t->window_dur;
   c->step_size = t->quantum == 0 ? t->window_dur : t->quantum;
   c->current_ts = t->window_start;
+  c->row_id = 0;
+  c->quantum_ts = 0;
 
   if (is_row_id_constraint) {
     PERFETTO_CHECK(argc == 1);
