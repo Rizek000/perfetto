@@ -129,6 +129,14 @@ TEST_F(ClockTrackerTest, ClockDomainConversions) {
             static_cast<int64_t>(100000 - 1000 + 1e6));
 }
 
+TEST_F(ClockTrackerTest, ReorderedPairWithOverlappingClockSet) {
+  ct_->AddSnapshot({{MONOTONIC_COARSE, 5}, {BOOTTIME, 10010}, {REALTIME, 10}});
+  ct_->AddSnapshot({{BOOTTIME, 10020}, {REALTIME, 20}});
+  ct_->AddSnapshot({{REALTIME, 30}, {BOOTTIME, 30030}});
+  EXPECT_EQ(ct_->ToTraceTime(REALTIME, 20), 10020);
+  EXPECT_EQ(ct_->ToTraceTime(REALTIME, 30), 30030);
+}
+
 TEST_F(ClockTrackerTest, OverlappingClockSets) {
   ct_->AddSnapshot({{BOOTTIME, 1100}, {MONOTONIC, 100}, {REALTIME, 10000}});
   ct_->AddSnapshot({{BOOTTIME, 2500}, {MONOTONIC, 200}});
