@@ -66,12 +66,20 @@ base::StatusOr<uint32_t> ClockSynchronizer::AddSnapshot(
   // Clear the cache
   cache_.fill({});
 
-  // Compute the fingerprint of the snapshot by hashing all clock ids. This is
-  // used by the clock pathfinding logic.
+  // Keep the original edge order for FindPath, but share one time series
+  // across all permutations of the same clocks.
   base::MurmurHashCombiner hasher;
-  for (const auto& clock_ts : clock_timestamps)
+  std::vector<ClockId> clock_ids;
+  clock_ids.reserve(clock_timestamps.size());
+  for (const auto& clock_ts : clock_timestamps) {
+    clock_ids.push_back(clock_ts.clock.id);
     hasher.Combine(clock_ts.clock.id);
-  const auto snapshot_hash = static_cast<SnapshotHash>(hasher.digest());
+  }
+  const auto edge_hash = static_cast<SnapshotHash>(hasher.digest());
+  std::sort(clock_ids.begin(), clock_ids.end());
+  const SnapshotHash snapshot_hash =
+      snapshot_hashes_.try_emplace(std::move(clock_ids), edge_hash)
+          .first->second;
 
   // Add a new entry in each clock's snapshot vector.
   for (const auto& clock_ts : clock_timestamps) {
@@ -189,10 +197,12 @@ base::StatusOr<uint32_t> ClockSynchronizer::AddSnapshot(
     ++it2;
     for (; it2 != clock_timestamps.end(); ++it2) {
       if (!non_monotonic_clocks_.count(it1->clock.id))
-        graph_.emplace(it1->clock.id, it2->clock.id, snapshot_hash);
+        graph_.emplace(ClockGraphEdge{it1->clock.id, it2->clock.id, edge_hash},
+                       snapshot_hash);
 
       if (!non_monotonic_clocks_.count(it2->clock.id))
-        graph_.emplace(it2->clock.id, it1->clock.id, snapshot_hash);
+        graph_.emplace(ClockGraphEdge{it2->clock.id, it1->clock.id, edge_hash},
+                       snapshot_hash);
     }
   }
 
@@ -362,9 +372,9 @@ ClockSynchronizer::ClockPath ClockSynchronizer::FindPath(ClockId src,
     // starts on |cur_clock_id|. The edges are sorted by (src, target, hash).
     for (auto it =
              graph_.lower_bound(ClockGraphEdge(cur_clock_id, ClockId{}, 0));
-         it != graph_.end() && std::get<0>(*it) == cur_clock_id; ++it) {
-      ClockId next_clock_id = std::get<1>(*it);
-      SnapshotHash hash = std::get<2>(*it);
+         it != graph_.end() && std::get<0>(it->first) == cur_clock_id; ++it) {
+      ClockId next_clock_id = std::get<1>(it->first);
+      SnapshotHash hash = it->second;
       if (next_clock_id == target)
         return ClockPath(cur_path, next_clock_id, hash);
       queue_find_path_cache_.emplace_back(

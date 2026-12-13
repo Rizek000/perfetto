@@ -106,7 +106,7 @@ TEST_F(ClockTrackerTest, ClockDomainConversions) {
   EXPECT_FALSE(ct_->ToTraceTime(REALTIME, 0).has_value());
 
   ct_->AddSnapshot({{REALTIME, 10}, {BOOTTIME, 10010}});
-  ct_->AddSnapshot({{REALTIME, 20}, {BOOTTIME, 20220}});
+  ct_->AddSnapshot({{BOOTTIME, 20220}, {REALTIME, 20}});
   ct_->AddSnapshot({{REALTIME, 30}, {BOOTTIME, 30030}});
   ct_->AddSnapshot({{MONOTONIC, 1000}, {BOOTTIME, 100000}});
 
@@ -127,6 +127,20 @@ TEST_F(ClockTrackerTest, ClockDomainConversions) {
   EXPECT_EQ(*ct_->ToTraceTime(MONOTONIC, 1000), 100000);
   EXPECT_EQ(*ct_->ToTraceTime(MONOTONIC, 1e6),
             static_cast<int64_t>(100000 - 1000 + 1e6));
+}
+
+TEST_F(ClockTrackerTest, ReorderedPairWithOverlappingClockSet) {
+  ct_->AddSnapshot({{MONOTONIC_COARSE, 5}, {BOOTTIME, 10010}, {REALTIME, 10}});
+  ct_->AddSnapshot({{BOOTTIME, 10020}, {REALTIME, 20}});
+  ct_->AddSnapshot({{REALTIME, 30}, {BOOTTIME, 30030}});
+  EXPECT_EQ(ct_->ToTraceTime(REALTIME, 20), 10020);
+  EXPECT_EQ(ct_->ToTraceTime(REALTIME, 30), 30030);
+}
+
+TEST_F(ClockTrackerTest, OverlappingClockSets) {
+  ct_->AddSnapshot({{BOOTTIME, 1100}, {MONOTONIC, 100}, {REALTIME, 10000}});
+  ct_->AddSnapshot({{BOOTTIME, 2500}, {MONOTONIC, 200}});
+  EXPECT_EQ(ct_->ToTraceTime(MONOTONIC, 200), 2500);
 }
 
 // Merging independent traces from a remote machine deduplicates them onto one
