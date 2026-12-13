@@ -793,3 +793,18 @@ class PerfettoTable(TestSuite):
         "slice_cnt","counter_cnt"
         2,2
         """))
+
+  def test_slice_mipmap_partial_last_bucket(self):
+    return DiffTestBlueprint(
+        trace=TextProto(''),
+        query="""
+        CREATE VIRTUAL TABLE mip USING __intrinsic_slice_mipmap((
+          SELECT 1 AS id, 12 AS ts, 1 AS dur, 0 AS depth
+          UNION ALL SELECT 2, 16, 3, 0
+        ));
+        SELECT ts, count FROM mip(0, 15, 10);
+        """,
+        out=Csv("""
+        "ts","count"
+        12,1
+        """))
