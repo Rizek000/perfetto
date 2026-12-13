@@ -41,7 +41,8 @@ namespace perfetto::trace_processor::slice_mipmap_operator {
 //     id,
 //     ts
 //   from $input in
-//   where in.ts_end >= $window_start and in.ts <= $window_end
+//   where in.ts < $window_end
+//     and (in.ts >= $window_start or in.ts_end > $window_start)
 //   group by depth, ts / $window_resolution
 //   order by ts
 // ```

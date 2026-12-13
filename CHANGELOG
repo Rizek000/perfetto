@@ -14,6 +14,8 @@ Unreleased:
    * Fixed `android_battery_charge.energy_counter_uwh` always being NULL.
      The battery's energy counter is now imported as the
      `batt.energy_counter_uwh` counter track.
+   * Fixed slice tracks picking a slice that ended before the requested
+     time range.
    * Fixed perf.data files failing to load with "Unexpected data" when
      simpleperf had recorded to a path that held an older, longer
      recording. The leftover bytes are now ignored and reported in the

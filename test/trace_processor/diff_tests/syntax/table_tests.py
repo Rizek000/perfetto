@@ -757,6 +757,26 @@ class PerfettoTable(TestSuite):
         "view_id","view_id","[NULL]","NO_ID"
         """))
 
+  def test_slice_mipmap_previous_slice(self):
+    return DiffTestBlueprint(
+        trace=TextProto(''),
+        query="""
+        CREATE VIRTUAL TABLE mip USING __intrinsic_slice_mipmap((
+          SELECT 1 AS id, 0 AS ts, 3 AS dur, 0 AS depth
+          UNION ALL SELECT 2, 15, 2, 0
+        ));
+        SELECT 1 AS start, ts, count FROM mip(1, 10, 9)
+        UNION ALL SELECT 3, ts, count FROM mip(3, 10, 7)
+        UNION ALL SELECT 10, ts, count FROM mip(10, 20, 10)
+        UNION ALL SELECT 30, ts, count FROM mip(30, 40, 10)
+        ORDER BY start;
+        """,
+        out=Csv("""
+        "start","ts","count"
+        1,0,1
+        10,15,1
+        """))
+
   def test_mipmap_operator_int64_max_window_end(self):
     return DiffTestBlueprint(
         trace=TextProto(''),

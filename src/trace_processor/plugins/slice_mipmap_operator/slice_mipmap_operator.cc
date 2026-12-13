@@ -221,11 +221,11 @@ void SliceMipmapOperator::FilterImpl(State& state,
     // If the slice before this window overlaps with the current window, move
     // the iterator back one to consider it as well.
     uint32_t start_idx = positions[0];
-    if (start_idx != 0 &&
-        (static_cast<size_t>(start_idx) == tses.size() ||
-         (tses[start_idx] != window_start &&
-          tses[start_idx] + by_depth.forest[start_idx].dur > window_start))) {
-      --start_idx;
+    if (start_idx != 0) {
+      const uint32_t prev = start_idx - 1;
+      const int64_t dur = by_depth.forest[prev].dur;
+      if (dur > 0 && tses[prev] > window_start - dur)
+        start_idx = prev;
     }
 
     // Process each window using pre-computed positions.
