@@ -427,6 +427,21 @@ class DynamicTables(TestSuite):
         """,
         out=Path('perf_sample_sc_annotated_callstack.out'))
 
+  def test_window_rescan(self):
+    return DiffTestBlueprint(
+        trace=TextProto(''),
+        query="""
+        CREATE VIRTUAL TABLE w USING __intrinsic_window(100, 30, 10);
+        SELECT a.ts, b.rowid, b.quantum_ts
+        FROM w a CROSS JOIN w b WHERE b.ts = 100 ORDER BY a.ts;
+        """,
+        out=Csv("""
+        "ts","rowid","quantum_ts"
+        100,0,0
+        110,0,0
+        120,0,0
+        """))
+
   # ABS_TIME_STR function
   def test_various_clocks_abs_time_str(self):
     return DiffTestBlueprint(
