@@ -66,12 +66,19 @@ base::StatusOr<uint32_t> ClockSynchronizer::AddSnapshot(
   // Clear the cache
   cache_.fill({});
 
-  // Compute the fingerprint of the snapshot by hashing all clock ids. This is
-  // used by the clock pathfinding logic.
+  // Match snapshots by clock set, but keep the first hash for each set:
+  // FindPath uses hash order to break ties between different sets.
   base::MurmurHashCombiner hasher;
-  for (const auto& clock_ts : clock_timestamps)
+  std::vector<ClockId> clock_ids;
+  clock_ids.reserve(clock_timestamps.size());
+  for (const auto& clock_ts : clock_timestamps) {
+    clock_ids.push_back(clock_ts.clock.id);
     hasher.Combine(clock_ts.clock.id);
-  const auto snapshot_hash = static_cast<SnapshotHash>(hasher.digest());
+  }
+  std::sort(clock_ids.begin(), clock_ids.end());
+  auto [hash_it, inserted] = snapshot_hashes_.try_emplace(
+      std::move(clock_ids), static_cast<SnapshotHash>(hasher.digest()));
+  const SnapshotHash snapshot_hash = hash_it->second;
 
   // Add a new entry in each clock's snapshot vector.
   for (const auto& clock_ts : clock_timestamps) {

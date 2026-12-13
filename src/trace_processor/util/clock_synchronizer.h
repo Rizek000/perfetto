@@ -440,6 +440,7 @@ class ClockSynchronizer {
 
   TraceTimeState* trace_time_state_;
   std::map<ClockId, ClockDomain> clocks_;
+  std::map<std::vector<ClockId>, SnapshotHash> snapshot_hashes_;
   std::set<ClockGraphEdge> graph_;
   std::set<ClockId> non_monotonic_clocks_;
   std::array<CachedClockPath, 8> cache_{};
